@@ -1,0 +1,40 @@
+# For the NEW repo (e.g. dune-seat-watch).
+# Paste as the contents of: .github/workflows/probe.yml
+#
+# Manual only -- this never runs on a schedule. It makes ~3 requests and
+# only reports what it finds.
+
+name: seat-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      showtime_id:
+        description: "Showtime number (the digits at the end of an AMC showtime link)"
+        required: true
+        default: "134717194"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Probe seat data
+        env:
+          SHOWTIME_ID: ${{ inputs.showtime_id }}
+        run: python probe_seats.py
+
+      - name: Save the page for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seat-probe-output
+          path: probe_output/
+          if-no-files-found: warn
